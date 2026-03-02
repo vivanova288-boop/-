@@ -6,12 +6,18 @@
     <style>
         :root { --accent: #00ffff; }
         body { font-family: sans-serif; background: #0f0f1a; color: white; display: flex; margin: 0; height: 100vh; overflow: hidden; }
-        #settings { width: 350px; background: rgba(22, 22, 37, 0.85); padding: 20px; border-right: 2px solid var(--accent); z-index: 10; overflow-y: auto; }
+        #settings { width: 380px; background: rgba(22, 22, 37, 0.85); padding: 20px; border-right: 2px solid var(--accent); z-index: 10; overflow-y: auto; }
         #preview-box { flex: 1; display: flex; justify-content: center; align-items: center; background: transparent; z-index: 10; }
         label { display: block; font-size: 11px; margin: 15px 0 5px; color: #aaa; text-transform: uppercase; }
         input { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #444; background: #000; color: #fff; box-sizing: border-box; }
+        .section { background: rgba(34, 34, 59, 0.6); padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        .color-row { display: flex; gap: 10px; align-items: flex-end; }
+        .color-row > div { flex: 1; }
         .btn-main { background: var(--accent); color: #000; border: none; padding: 15px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 20px; }
-        textarea { width: 100%; height: 120px; background: #000; color: #0f0; font-family: monospace; font-size: 10px; margin-top: 15px; border: none; padding: 10px; box-sizing: border-box; }
+        textarea { width: 100%; background: #000; font-family: monospace; font-size: 10px; margin-top: 10px; border: 1px solid #444; padding: 10px; box-sizing: border-box; border-radius: 5px; }
+        .dict-textarea { color: #fff; font-family: sans-serif; font-size: 12px; height: 180px; line-height: 1.6; }
+        .code-textarea { height: 120px; color: #0f0; }
+        .hint { font-size: 10px; color: #666; margin-top: 5px; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -20,13 +26,52 @@
 
 <div id="settings">
     <h3>📖 РЕДАКТОР СЛОВАРЯ</h3>
-    <label>Цвет фона карточки</label>
-    <input type="color" id="bgCol" value="#1a1a2e" oninput="upd()">
-    <label>Цвет акцента (кнопка)</label>
-    <input type="color" id="accCol" value="#00ffff" oninput="upd()">
-    
+
+    <div class="section">
+        <div class="color-row">
+            <div>
+                <label>Цвет фона</label>
+                <input type="color" id="bgCol" value="#1a1a2e" oninput="upd()">
+            </div>
+            <div>
+                <label>Цвет акцента</label>
+                <input type="color" id="accCol" value="#00ffff" oninput="upd()">
+            </div>
+        </div>
+        <div class="color-row" style="margin-top:5px;">
+            <div>
+                <label>Цвет слова</label>
+                <input type="color" id="wordCol" value="#00ffff" oninput="upd()">
+            </div>
+            <div>
+                <label>Цвет перевода</label>
+                <input type="color" id="transCol" value="#ffffff" oninput="upd()">
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>📚 Свой словарь (приоритет над Google Translate)</label>
+        <textarea id="customDict" class="dict-textarea" oninput="upd()">barque = священная ладья (барка)
+Khepri = Хепри — бог восходящего солнца
+solar = солнечный
+God Ra = бог Ра — верховное божество Египта
+pharaoh = фараон — правитель Древнего Египта
+scarab = скарабей — священный жук
+Anubis = Анубис — бог загробного мира
+pyramid = пирамида
+Nile = Нил — великая река Египта
+hieroglyph = иероглиф — древнеегипетское письмо
+sarcophagus = саркофаг — каменный гроб
+obelisk = обелиск — каменный столб
+sphinx = сфинкс — мифическое существо
+papyrus = папирус — материал для письма
+tomb = гробница</textarea>
+        <div class="hint">Формат: слово = перевод (каждое с новой строки). Эти слова ищутся первыми. Если слова нет — подключается Google Translate.</div>
+    </div>
+
     <button class="btn-main" onclick="copyC()">📋 КОПИРОВАТЬ КОД</button>
-    <textarea id="finalCode" readonly></textarea>
+    <textarea id="finalCode" class="code-textarea" readonly></textarea>
 </div>
 
 <div id="preview-box">
@@ -80,35 +125,78 @@ function setupBackground(items) {
     animate();
 }
 
-setupBackground(['📖', 'A', 'B', '文', '📝', '🌍', 'Z', 'Ω']);
+setupBackground(['📖', '𓂀', '𓁹', '𓃭', '📝', '𓋴', '𓅃', '𓂋']);
+
+function parseDict(text) {
+    const dict = {};
+    text.split('\n').forEach(line => {
+        const parts = line.split('=');
+        if (parts.length >= 2) {
+            const key = parts[0].trim().toLowerCase();
+            const val = parts.slice(1).join('=').trim();
+            if (key && val) dict[key] = val;
+        }
+    });
+    return dict;
+}
 
 function upd() {
     const bg = document.getElementById('bgCol').value;
     const acc = document.getElementById('accCol').value;
+    const wordC = document.getElementById('wordCol').value;
+    const transC = document.getElementById('transCol').value;
+    const dictText = document.getElementById('customDict').value;
+    const dictObj = parseDict(dictText);
+    const dictJSON = JSON.stringify(dictObj);
+
     const fullCode = `<div id="d-root" style="display: flex; flex-direction: column; align-items: center; font-family: sans-serif;">
     <div id="d-minus" onclick="window.dTgl()" style="width:32px; height:32px; background:${acc}; color:#000; border-radius:50%; display:none; justify-content:center; align-items:center; cursor:pointer; margin-bottom:10px; font-weight:bold; border:2px solid #000; font-size:20px;">−</div>
     <div id="d-mini" onclick="window.dTgl()" style="display:flex; width:50px; height:50px; background:${acc}; border-radius:50%; justify-content:center; align-items:center; font-size:25px; border:2px solid #000; cursor:pointer;">📖</div>
-    <div id="d-card" style="width:280px; background:${bg}; border:2px solid ${acc}; border-radius:20px; padding:20px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5); display:none;">
+    <div id="d-card" style="width:300px; background:${bg}; border:2px solid ${acc}; border-radius:20px; padding:20px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5); display:none;">
         <div style="color:${acc}; font-size:11px; font-weight:bold; margin-bottom:10px;">SMART DICTIONARY</div>
-        <input type="text" id="d-inp" placeholder="Type word..." style="width:100%; padding:10px; border-radius:8px; border:1px solid ${acc}; background:#000; color:#fff; margin-bottom:10px; box-sizing:border-box;">
+        <input type="text" id="d-inp" placeholder="Type word..." style="width:100%; padding:10px; border-radius:8px; border:1px solid ${acc}; background:#000; color:#fff; margin-bottom:10px; box-sizing:border-box;" onkeydown="if(event.key==='Enter')window.dTr()">
         <button onclick="window.dTr()" style="width:100%; background:${acc}; color:#000; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer;">TRANSLATE</button>
-        <div id="d-res" style="margin-top:10px; color:${acc}; font-size:14px; text-align:left; display:none;"></div>
+        <div id="d-res" style="margin-top:12px; font-size:13px; text-align:left; display:none; background:rgba(0,0,0,0.3); padding:12px; border-radius:10px; line-height:1.6;"></div>
+        <div id="d-src" style="margin-top:6px; font-size:9px; color:rgba(255,255,255,0.3); display:none;"></div>
     </div>
 </div>
 <script>
 (function(){
+    var myDict = ${dictJSON};
+
     window.dTgl = function() {
         const c = document.getElementById('d-card'), m = document.getElementById('d-mini'), b = document.getElementById('d-minus');
         if(c.style.display === 'none') { c.style.display = 'block'; m.style.display = 'none'; b.style.display = 'flex'; }
         else { c.style.display = 'none'; m.style.display = 'flex'; b.style.display = 'none'; }
     };
+
     window.dTr = function() {
-        const t = document.getElementById('d-inp').value;
+        const t = document.getElementById('d-inp').value.trim();
         const res = document.getElementById('d-res');
+        const src = document.getElementById('d-src');
         if(!t) return;
-        res.style.display = 'block'; res.innerText = '...';
+        res.style.display = 'block';
+        src.style.display = 'block';
+        res.innerText = '⏳ ищу...';
+        src.innerText = '';
+
+        var key = t.toLowerCase();
+        if(myDict[key]) {
+            res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">' + myDict[key] + '</span>';
+            src.innerText = '📚 свой словарь';
+            return;
+        }
+
         fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ru&dt=t&q=" + encodeURIComponent(t))
-            .then(r => r.json()).then(d => { res.innerHTML = "<b>Перевод:</b> " + d[0][0][0]; });
+            .then(r => r.json())
+            .then(d => {
+                res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">' + d[0][0][0] + '</span>';
+                src.innerText = '🌐 Google Translate';
+            })
+            .catch(() => {
+                res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">⚠ Перевод не найден</span>';
+                src.innerText = '';
+            });
     };
 })();
 <\/script>`;
