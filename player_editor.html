@@ -89,10 +89,9 @@ function upd() {
     const jsonT = JSON.stringify(tracks);
 
     const fullCode = `<div id="p-root" style="width: 480px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; font-family: sans-serif; position: relative;">
-    <div id="p-minus-btn" onclick="window.pViewTgl()" style="width:32px; height:32px; background:${acc}; color:#000; border-radius:50%; display:flex; justify-content:center; align-items:center; cursor:pointer; margin-bottom:10px; font-weight:bold; border:2px solid #000; font-size:20px; z-index:5;">−</div>
-    <div id="p-mini-icon" onclick="window.pViewTgl()" style="display:none; width:50px; height:50px; background:${acc}; border-radius:50%; justify-content:center; align-items:center; font-size:25px; border:2px solid #000; cursor:pointer;">🎵</div>
-    
-    <div id="p-main-card" style="width:100%; background:${bg}; border:2px solid ${acc}; border-radius:20px; padding:20px; color:${acc}; display:flex; gap:20px; align-items: center; box-sizing: border-box; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+   <div id="p-minus-btn" ... display:none; ...>−</div>
+<div id="p-mini-icon" ... style="display:flex; ...>🎵</div>
+<div id="p-main-card" ... display:none; ...> 
         <div style="flex-shrink:0; text-align:center;">
             <div id="p-disk" style="width:120px; height:120px; border-radius:15px; background:url('${cov}') center/cover; border:2px solid ${acc}; transition: transform 0.3s ease;"></div>
             <div style="margin-top:8px; font-size:10px; font-weight:bold; max-width:120px; overflow:hidden; white-space:nowrap;" id="p-track-name">No track</div>
