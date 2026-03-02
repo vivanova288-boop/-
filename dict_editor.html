@@ -15,9 +15,10 @@
         .color-row > div { flex: 1; }
         .btn-main { background: var(--accent); color: #000; border: none; padding: 15px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 20px; }
         textarea { width: 100%; background: #000; font-family: monospace; font-size: 10px; margin-top: 10px; border: 1px solid #444; padding: 10px; box-sizing: border-box; border-radius: 5px; }
-        .dict-textarea { color: #fff; font-family: sans-serif; font-size: 12px; height: 180px; line-height: 1.6; }
         .code-textarea { height: 120px; color: #0f0; }
         .hint { font-size: 10px; color: #666; margin-top: 5px; line-height: 1.4; }
+        .info-box { background: rgba(0,255,255,0.05); border: 1px solid rgba(0,255,255,0.2); border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 11px; color: #8af; line-height: 1.5; }
+        .info-box code { background: rgba(0,0,0,0.4); padding: 2px 6px; border-radius: 3px; font-size: 10px; color: #0f0; }
     </style>
 </head>
 <body>
@@ -26,6 +27,12 @@
 
 <div id="settings">
     <h3>📖 РЕДАКТОР СЛОВАРЯ</h3>
+
+    <div class="info-box">
+        💡 Словарь загружается из внешнего <b>dict.json</b> файла на GitHub.<br>
+        Код виджета лёгкий и помещается в Genially!<br>
+        Чтобы обновить слова — редактируйте только <code>dict.json</code>
+    </div>
 
     <div class="section">
         <div class="color-row">
@@ -51,27 +58,14 @@
     </div>
 
     <div class="section">
-        <label>📚 Свой словарь (приоритет над Google Translate)</label>
-        <textarea id="customDict" class="dict-textarea" oninput="upd()">barque = священная ладья (барка)
-Khepri = Хепри — бог восходящего солнца
-solar = солнечный
-God Ra = бог Ра — верховное божество Египта
-pharaoh = фараон — правитель Древнего Египта
-scarab = скарабей — священный жук
-Anubis = Анубис — бог загробного мира
-pyramid = пирамида
-Nile = Нил — великая река Египта
-hieroglyph = иероглиф — древнеегипетское письмо
-sarcophagus = саркофаг — каменный гроб
-obelisk = обелиск — каменный столб
-sphinx = сфинкс — мифическое существо
-papyrus = папирус — материал для письма
-tomb = гробница</textarea>
-        <div class="hint">Формат: слово = перевод (каждое с новой строки). Эти слова ищутся первыми. Если слова нет — подключается Google Translate.</div>
+        <label>🔗 Ссылка на dict.json (GitHub Pages)</label>
+        <input type="text" id="dictUrl" value="https://vivanova288-boop.github.io/player/dict.json" oninput="upd()">
+        <div class="hint">Загрузите файл <code>dict.json</code> в ваш репозиторий на GitHub. Ссылка будет вида: https://ваш-юзер.github.io/ваш-репо/dict.json</div>
     </div>
 
     <button class="btn-main" onclick="copyC()">📋 КОПИРОВАТЬ КОД</button>
     <textarea id="finalCode" class="code-textarea" readonly></textarea>
+    <div id="codeSize" style="font-size:10px; color:#666; margin-top:5px;"></div>
 </div>
 
 <div id="preview-box">
@@ -127,80 +121,40 @@ function setupBackground(items) {
 
 setupBackground(['📖', '𓂀', '𓁹', '𓃭', '📝', '𓋴', '𓅃', '𓂋']);
 
-function parseDict(text) {
-    const dict = {};
-    text.split('\n').forEach(line => {
-        const parts = line.split('=');
-        if (parts.length >= 2) {
-            const key = parts[0].trim().toLowerCase();
-            const val = parts.slice(1).join('=').trim();
-            if (key && val) dict[key] = val;
-        }
-    });
-    return dict;
-}
-
 function upd() {
     const bg = document.getElementById('bgCol').value;
     const acc = document.getElementById('accCol').value;
     const wordC = document.getElementById('wordCol').value;
     const transC = document.getElementById('transCol').value;
-    const dictText = document.getElementById('customDict').value;
-    const dictObj = parseDict(dictText);
-    const dictJSON = JSON.stringify(dictObj);
+    const dictUrl = document.getElementById('dictUrl').value.trim();
 
-    const fullCode = `<div id="d-root" style="display: flex; flex-direction: column; align-items: center; font-family: sans-serif;">
-    <div id="d-minus" onclick="window.dTgl()" style="width:32px; height:32px; background:${acc}; color:#000; border-radius:50%; display:none; justify-content:center; align-items:center; cursor:pointer; margin-bottom:10px; font-weight:bold; border:2px solid #000; font-size:20px;">−</div>
-    <div id="d-mini" onclick="window.dTgl()" style="display:flex; width:50px; height:50px; background:${acc}; border-radius:50%; justify-content:center; align-items:center; font-size:25px; border:2px solid #000; cursor:pointer;">📖</div>
-    <div id="d-card" style="width:300px; background:${bg}; border:2px solid ${acc}; border-radius:20px; padding:20px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.5); display:none;">
-        <div style="color:${acc}; font-size:11px; font-weight:bold; margin-bottom:10px;">SMART DICTIONARY</div>
-        <input type="text" id="d-inp" placeholder="Type word..." style="width:100%; padding:10px; border-radius:8px; border:1px solid ${acc}; background:#000; color:#fff; margin-bottom:10px; box-sizing:border-box;" onkeydown="if(event.key==='Enter')window.dTr()">
-        <button onclick="window.dTr()" style="width:100%; background:${acc}; color:#000; border:none; padding:12px; border-radius:8px; font-weight:bold; cursor:pointer;">TRANSLATE</button>
-        <div id="d-res" style="margin-top:12px; font-size:13px; text-align:left; display:none; background:rgba(0,0,0,0.3); padding:12px; border-radius:10px; line-height:1.6;"></div>
-        <div id="d-src" style="margin-top:6px; font-size:9px; color:rgba(255,255,255,0.3); display:none;"></div>
-    </div>
-</div>
+    const fullCode = `<div id="d-root" style="display:flex;flex-direction:column;align-items:center;font-family:sans-serif;">
+<div id="d-minus" onclick="window.dTgl()" style="width:32px;height:32px;background:${acc};color:#000;border-radius:50%;display:none;justify-content:center;align-items:center;cursor:pointer;margin-bottom:10px;font-weight:bold;border:2px solid #000;font-size:20px;">−</div>
+<div id="d-mini" onclick="window.dTgl()" style="display:flex;width:50px;height:50px;background:${acc};border-radius:50%;justify-content:center;align-items:center;font-size:25px;border:2px solid #000;cursor:pointer;">📖</div>
+<div id="d-card" style="width:300px;background:${bg};border:2px solid ${acc};border-radius:20px;padding:20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,0.5);display:none;">
+<div style="color:${acc};font-size:11px;font-weight:bold;margin-bottom:10px;">SMART DICTIONARY</div>
+<input type="text" id="d-inp" placeholder="Type word..." style="width:100%;padding:10px;border-radius:8px;border:1px solid ${acc};background:#000;color:#fff;margin-bottom:10px;box-sizing:border-box;" onkeydown="if(event.key==='Enter')window.dTr()">
+<button onclick="window.dTr()" style="width:100%;background:${acc};color:#000;border:none;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;">TRANSLATE</button>
+<div id="d-res" style="margin-top:12px;font-size:13px;text-align:left;display:none;background:rgba(0,0,0,0.3);padding:12px;border-radius:10px;line-height:1.6;"></div>
+<div id="d-src" style="margin-top:6px;font-size:9px;color:rgba(255,255,255,0.3);display:none;"></div>
+</div></div>
 <script>
-(function(){
-    var myDict = ${dictJSON};
-
-    window.dTgl = function() {
-        const c = document.getElementById('d-card'), m = document.getElementById('d-mini'), b = document.getElementById('d-minus');
-        if(c.style.display === 'none') { c.style.display = 'block'; m.style.display = 'none'; b.style.display = 'flex'; }
-        else { c.style.display = 'none'; m.style.display = 'flex'; b.style.display = 'none'; }
-    };
-
-    window.dTr = function() {
-        const t = document.getElementById('d-inp').value.trim();
-        const res = document.getElementById('d-res');
-        const src = document.getElementById('d-src');
-        if(!t) return;
-        res.style.display = 'block';
-        src.style.display = 'block';
-        res.innerText = '⏳ ищу...';
-        src.innerText = '';
-
-        var key = t.toLowerCase();
-        if(myDict[key]) {
-            res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">' + myDict[key] + '</span>';
-            src.innerText = '📚 свой словарь';
-            return;
-        }
-
-        fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ru&dt=t&q=" + encodeURIComponent(t))
-            .then(r => r.json())
-            .then(d => {
-                res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">' + d[0][0][0] + '</span>';
-                src.innerText = '🌐 Google Translate';
-            })
-            .catch(() => {
-                res.innerHTML = '<b style="color:${wordC};">' + t + '</b><br><span style="color:${transC};">⚠ Перевод не найден</span>';
-                src.innerText = '';
-            });
-    };
+(function(){var D={};
+fetch("${dictUrl}").then(function(r){return r.json()}).then(function(j){D=j}).catch(function(){});
+window.dTgl=function(){var c=document.getElementById('d-card'),m=document.getElementById('d-mini'),b=document.getElementById('d-minus');
+if(c.style.display==='none'){c.style.display='block';m.style.display='none';b.style.display='flex'}
+else{c.style.display='none';m.style.display='flex';b.style.display='none'}};
+window.dTr=function(){var t=document.getElementById('d-inp').value.trim(),r=document.getElementById('d-res'),s=document.getElementById('d-src');
+if(!t)return;r.style.display='block';s.style.display='block';r.innerText='⏳...';s.innerText='';
+var k=t.toLowerCase();if(D[k]){r.innerHTML='<b style="color:${wordC};">'+t+'</b><br><span style="color:${transC};">'+D[k]+'</span>';s.innerText='📚 словарь';return}
+fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ru&dt=t&q="+encodeURIComponent(t))
+.then(function(x){return x.json()}).then(function(d){r.innerHTML='<b style="color:${wordC};">'+t+'</b><br><span style="color:${transC};">'+d[0][0][0]+'</span>';s.innerText='🌐 Google Translate'})
+.catch(function(){r.innerHTML='<b style="color:${wordC};">'+t+'</b><br><span style="color:${transC};">⚠ не найдено</span>';s.innerText=''})};
 })();
 <\/script>`;
+
     document.getElementById('finalCode').value = fullCode;
+    document.getElementById('codeSize').innerText = '📐 Размер кода: ' + fullCode.length + ' символов';
     document.getElementById('d-view').innerHTML = fullCode;
 }
 
